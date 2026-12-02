@@ -204,7 +204,7 @@ fn toggle(
             padding: UiRect::all(px(10)),
             ..default()
         },
-        BackgroundColor(palette::BACKGROUND.with_alpha(0.92)),
+        BackgroundColor(palette::BACKGROUND),
         GlobalZIndex(100),
         children![
             (
