@@ -373,6 +373,9 @@ plain! {
     settings_module_editor module_editor_title module_editor_number module_editor_none module_editor_valid
     module_editor_hint
 
+    // --- Dev-Konsole ---
+    console_hint console_help
+
     // --- Regeln, Dialoge und Knöpfe, Laden ---
     rules_title dialog_close camera_view_toggle loading_failed
 
@@ -473,6 +476,8 @@ filled! {
     card_editor_error_numbers(card: &str)
     card_editor_error_pool(admiral: &str)
     admiral_editor_error(admiral: &str)
+    console_invalid(input: &str)
+    console_not_now(input: &str)
     badge_admiral_hint(admiral: &str)
 
     // --- Run ---

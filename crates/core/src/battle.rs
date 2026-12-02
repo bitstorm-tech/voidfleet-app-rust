@@ -273,6 +273,8 @@ pub struct Battle {
     /// Die Runde des Durchbruchs: Die Gefechtsuhr zählt erst die Runden danach.
     pub clock_offset: u32,
     pub result: Option<BattleResult>,
+    /// Dev-Konsole (`/god`): Das Flaggschiff fällt nicht, seine Hülle bleibt bei mindestens 1.
+    pub dev_immortal: bool,
     retained: Vec<bool>,
     next_uid: u32,
     rng: StdRng,
@@ -336,6 +338,7 @@ impl Battle {
             breach: setup.encounter.breach.clone(),
             clock_offset: 0,
             result: None,
+            dev_immortal: false,
             retained: Vec::new(),
             next_uid: 1,
             rng: StdRng::seed_from_u64(seed),
@@ -605,6 +608,110 @@ impl Battle {
         let mut events = Vec::new();
         self.execute_station(station, target, &mut events);
         Ok(events)
+    }
+
+    // --- Dev-Konsole: wirkt an allen Regeln vorbei ---
+
+    /// Gibt dem Flaggschiff `amount` Hülle zurück, ohne Reparaturgrenze, höchstens bis zur vollen Hülle.
+    pub fn dev_repair(&mut self, amount: u32) -> Vec<BattleEvent> {
+        let mut events = Vec::new();
+        let f = &mut self.flagship;
+        let was = f.emergency();
+        let amount = (amount as i32).min(f.max_hull - f.hull);
+        f.hull += amount;
+        events.push(BattleEvent::Healed {
+            target: UnitRef::Flagship,
+            amount,
+            after: f.stats(),
+        });
+        self.flagship_changed(was, &mut events);
+        events
+    }
+
+    /// Nimmt dem Flaggschiff `amount` Hülle ohne Abzüge (Notfall, Notaggregat, Niederlage wie sonst).
+    pub fn dev_damage(&mut self, amount: u32) -> Vec<BattleEvent> {
+        let mut events = Vec::new();
+        let was = self.flagship.emergency();
+        let amount = (amount as i32).min(self.flagship.hull);
+        self.flagship.hull -= amount;
+        events.push(BattleEvent::SelfDamage {
+            amount,
+            after: self.flagship.stats(),
+        });
+        self.flagship_changed(was, &mut events);
+        events
+    }
+
+    /// Zerstört die Einheit in `slot` wie ein Abschuss (Nachrücker, Sieg); `None`, wenn dort keine steht.
+    pub fn dev_destroy(&mut self, slot: EnemySlot) -> Option<Vec<BattleEvent>> {
+        let i = self.slot_index(slot)?;
+        let mut events = Vec::new();
+        self.destroy(i, DestroyCause::Shot, &mut events);
+        Some(events)
+    }
+
+    /// Beendet das Gefecht sofort; ein Sieg überspringt den ausstehenden Durchbruch.
+    pub fn dev_end(&mut self, result: BattleResult) -> Vec<BattleEvent> {
+        let mut events = Vec::new();
+        self.breach = None;
+        self.end(result, &mut events);
+        events
+    }
+
+    /// Stellt die Vorlage von `id` ([`Unit::from`]) in `slot`, angekommen wie Verstärkung; `None`, wenn der Slot
+    /// besetzt ist.
+    pub fn dev_spawn(&mut self, id: EnemyId, slot: EnemySlot) -> Option<Vec<BattleEvent>> {
+        if self.slot_index(slot).is_some() {
+            return None;
+        }
+        let mut events = Vec::new();
+        self.spawn(&Unit::from(id), slot, true, &mut events);
+        Some(events)
+    }
+
+    /// Schaltet den Brand des Flaggschiffs (`None`) bzw. der Einheit in `slot` um; `None`, wenn dort keine steht.
+    pub fn dev_burn(&mut self, slot: Option<EnemySlot>) -> Option<Vec<BattleEvent>> {
+        let (burning, target) = match slot {
+            None => (&mut self.flagship.burning, UnitRef::Flagship),
+            Some(slot) => {
+                let i = self.slot_index(slot)?;
+                let enemy = &mut self.enemies[i];
+                let target = enemy.unit();
+                (&mut enemy.burning, target)
+            }
+        };
+        *burning = !*burning;
+        Some(vec![if *burning {
+            BattleEvent::Ignited { target }
+        } else {
+            BattleEvent::Extinguished { target }
+        }])
+    }
+
+    /// Gibt dem Flaggschiff (`None`) bzw. der Einheit in `slot` `amount` Schild; `None`, wenn dort keine steht.
+    pub fn dev_shield(&mut self, amount: u32, slot: Option<EnemySlot>) -> Option<Vec<BattleEvent>> {
+        let amount = amount as i32;
+        let (target, after) = match slot {
+            None => {
+                self.flagship.shield += amount;
+                (UnitRef::Flagship, self.flagship.stats())
+            }
+            Some(slot) => {
+                let i = self.slot_index(slot)?;
+                let enemy = &mut self.enemies[i];
+                enemy.shield += amount;
+                (enemy.unit(), enemy.stats())
+            }
+        };
+        Some(vec![BattleEvent::Shielded {
+            target,
+            amount,
+            after,
+        }])
+    }
+
+    fn slot_index(&self, slot: EnemySlot) -> Option<usize> {
+        self.enemies.iter().position(|e| e.slot == slot)
     }
 
     /// Zugende (Überladung), Gegnerzug, Auflösung.
@@ -1504,6 +1611,9 @@ impl Battle {
 
     /// Nach einer Änderung der Hülle: Notaggregat oder Niederlage bei 0, sonst Notfall ein oder aus.
     fn flagship_changed(&mut self, was_emergency: bool, events: &mut Vec<BattleEvent>) {
+        if self.dev_immortal {
+            self.flagship.hull = self.flagship.hull.max(1);
+        }
         if self.flagship.hull == 0 {
             if !self.emergency_generator_available || self.emergency_generator_used {
                 return self.end(BattleResult::Lost, events);

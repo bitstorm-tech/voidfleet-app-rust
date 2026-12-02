@@ -102,6 +102,10 @@
   "module_editor_none": "This module has no number; what it does is in code.",
   "module_editor_valid": "Saving applies the numbers in the game at once; module texts follow on the next start.",
   "module_editor_hint": "What a module does is in code; names and texts are in the text files, prices in rules.json under run.",
+  "console_hint": "/help lists all commands · Enter runs · ↑/↓ history · ^ or Esc closes",
+  "console_help": "/repair <n> · /damage <n> · /god (flagship cannot fall)\n/destroy <column> <row> · /spawn <enemy> <column> <row> (column 0–2, row 0 front, 1 back)\n/burn [<column> <row>] · /shield <n> [<column> <row>] (no slot: the flagship)\n/win · /lose · /round <n> · /points <n> · /card <card> [+]\n/module <module> · /scrap <±n> · /goto <sector 1–3> <row> <node> (from 0)\nIds as in the data, e.g. raiders, torpedo, reinforced_frames",
+  "console_invalid": "Unknown command: {input}",
+  "console_not_now": "Not possible right now (no battle, playback running or no ship there): {input}",
   "settings_show_fps": "FPS counter",
   "on_off": {
     "on": "On",

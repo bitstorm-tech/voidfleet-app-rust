@@ -102,6 +102,10 @@
   "module_editor_none": "Dieses Modul hat keine Zahl; was es tut, steht im Code.",
   "module_editor_valid": "Speichern setzt die Zahlen sofort im Spiel ein; die Texte der Module folgen beim nächsten Start.",
   "module_editor_hint": "Was ein Modul tut, steht im Code; Namen und Texte stehen in den Textdateien, die Preise in rules.json unter run.",
+  "console_hint": "/help zeigt alle Befehle · Enter führt aus · ↑/↓ Verlauf · ^ oder Esc schließt",
+  "console_help": "/repair <n> · /damage <n> · /god (Flaggschiff fällt nicht)\n/destroy <spalte> <reihe> · /spawn <gegner> <spalte> <reihe> (Spalte 0–2, Reihe 0 Front, 1 Back)\n/burn [<spalte> <reihe>] · /shield <n> [<spalte> <reihe>] (ohne Slot das Flaggschiff)\n/win · /lose · /round <n> · /points <n> · /card <karte> [+]\n/module <modul> · /scrap <±n> · /goto <sektor 1–3> <reihe> <knoten> (ab 0)\nIds wie in den Daten, etwa raiders, torpedo, reinforced_frames",
+  "console_invalid": "Unbekannter Befehl: {input}",
+  "console_not_now": "Geht gerade nicht (kein Gefecht, Wiedergabe läuft oder kein Schiff dort): {input}",
   "settings_show_fps": "FPS-Anzeige",
   "on_off": {
     "on": "An",

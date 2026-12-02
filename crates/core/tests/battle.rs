@@ -1138,3 +1138,63 @@ fn serde_names() {
     let module = voidfleet_core::modules::ModuleId::FireControlComputer;
     assert_eq!(json(serde_json::json!(module)), "fire_control_computer");
 }
+
+/// Dev-Konsole: Reparatur ohne Reparaturgrenze bis höchstens zur vollen Hülle; Zerstören wie ein Abschuss, leerer
+/// Slot ergibt `None`, die letzte Einheit gewinnt das Gefecht.
+#[test]
+fn dev_repair_and_destroy() {
+    let mut b = battle(
+        AdmiralId::Osei,
+        &[
+            (EnemyId::Spotter, Row::Front, 0),
+            (EnemyId::GuardCruiser, Row::Back, 2),
+        ],
+    );
+    b.flagship.hull = 1;
+    b.flagship.repaired = voidfleet_core::data::rules().battle.repair_limit;
+    b.dev_repair(5);
+    assert_eq!(b.flagship.hull, 6);
+    b.dev_repair(10_000);
+    assert_eq!(b.flagship.hull, b.flagship.max_hull);
+
+    assert!(b.dev_destroy(EnemySlot::new(Row::Front, 1)).is_none());
+    let events = b.dev_destroy(EnemySlot::new(Row::Back, 2)).unwrap();
+    assert!(matches!(
+        events[0],
+        BattleEvent::Destroyed {
+            cause: DestroyCause::Shot,
+            ..
+        }
+    ));
+    assert_eq!(b.result, Some(BattleResult::Won));
+}
+
+/// Dev-Konsole: Schaden ohne Abzüge, `/god` hält die Hülle bei 1; Brand, Schild und Gegner setzen; Ende sofort.
+#[test]
+fn dev_state_commands() {
+    let mut b = battle(AdmiralId::Osei, &[(EnemyId::GuardCruiser, Row::Front, 1)]);
+    b.dev_immortal = true;
+    b.dev_damage(10_000);
+    assert_eq!((b.flagship.hull, b.result), (1, None));
+    b.dev_immortal = false;
+    b.dev_damage(1);
+    assert_eq!(b.result, Some(BattleResult::Lost));
+
+    let mut b = battle(AdmiralId::Osei, &[(EnemyId::GuardCruiser, Row::Front, 1)]);
+    let front = EnemySlot::new(Row::Front, 1);
+    assert!(b.dev_spawn(EnemyId::Raiders, front).is_none());
+    let back = EnemySlot::new(Row::Back, 0);
+    b.dev_spawn(EnemyId::Raiders, back).unwrap();
+    assert_eq!(b.enemies.len(), 2);
+    b.dev_burn(Some(back)).unwrap();
+    b.dev_burn(None).unwrap();
+    assert!(b.flagship.burning && b.enemies[1].burning);
+    b.dev_shield(4, Some(front)).unwrap();
+    assert_eq!(b.enemies[0].shield, 4);
+    assert!(
+        b.dev_shield(4, Some(EnemySlot::new(Row::Back, 2)))
+            .is_none()
+    );
+    b.dev_end(BattleResult::Won);
+    assert_eq!(b.result, Some(BattleResult::Won));
+}

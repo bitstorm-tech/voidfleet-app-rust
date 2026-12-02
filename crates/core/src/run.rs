@@ -326,7 +326,50 @@ impl Run {
             return Err(RunError::InvalidNode);
         }
         self.path.push(column);
+        self.enter();
+        Ok(())
+    }
+
+    /// Dev-Konsole: fliegt an allen Regeln vorbei zum Knoten `column` der Reihe `row` (ab 0) von Sektor `sector`,
+    /// mit den Karten `maps` aller Sektoren; der Pfad davor führt über erste passende Knoten. Ein entschiedener Run
+    /// läuft weiter.
+    pub fn dev_goto(
+        &mut self,
+        maps: [SectorMap; SECTORS as usize],
+        sector: u32,
+        row: usize,
+        column: usize,
+    ) -> Result<(), RunError> {
+        let index = sector.checked_sub(1).ok_or(RunError::OutOfRange)? as usize;
+        let rows = &maps.get(index).ok_or(RunError::OutOfRange)?.rows;
+        rows.get(row)
+            .and_then(|nodes| nodes.get(column))
+            .ok_or(RunError::OutOfRange)?;
+        let mut path = vec![column];
+        for nodes in rows[..row].iter().rev() {
+            let next = path[0];
+            path.insert(
+                0,
+                nodes
+                    .iter()
+                    .position(|n| n.next.contains(&next))
+                    .unwrap_or(0),
+            );
+        }
+        let mut maps = maps.map(|map| map.rows).into_iter().skip(index);
+        self.map = maps.next().expect("geprüft");
+        self.upcoming = maps.collect();
+        self.sector = sector;
+        self.path = path;
+        self.result = None;
+        self.enter();
+        Ok(())
+    }
+
+    /// Betritt den letzten Knoten von `path`.
+    fn enter(&mut self) {
         let row = self.path.len() - 1;
+        let column = self.path[row];
         let node = &mut self.map[row][column];
         if self.pilot && node.kind != NodeKind::Boss {
             node.kind = NodeKind::Shipyard;
@@ -355,7 +398,6 @@ impl Run {
                 removal: true,
             }),
         };
-        Ok(())
     }
 
     // --- Gefecht ---
@@ -637,7 +679,7 @@ impl Run {
         self.offer_cards(rng, size)
     }
 
-    fn add_module(&mut self, module: ModuleId) {
+    pub fn add_module(&mut self, module: ModuleId) {
         self.modules.push(module);
         if module == ModuleId::ReinforcedFrames {
             self.max_hull += rules().modules.reinforced_frames_hull;

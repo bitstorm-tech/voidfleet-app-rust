@@ -25,6 +25,7 @@
 //! ```
 
 mod autoplay;
+mod console;
 mod report;
 mod scenes;
 pub mod viewer;
@@ -68,6 +69,7 @@ pub struct DevPlugin;
 impl Plugin for DevPlugin {
     fn build(&self, app: &mut App) {
         viewer::plugin(app);
+        console::plugin(app);
         let staged = if let Some(scene) = scenes::DevScene::from_env() {
             scenes::plugin(app, scene);
             app.insert_resource(RunSave(None));

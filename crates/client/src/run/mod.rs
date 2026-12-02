@@ -295,7 +295,7 @@ pub fn new_run(admiral: AdmiralId, seed: u64) -> ActiveRun {
 
 /// Liest die Sternenkarten aus `assets/data/maps/` (eine JSON-Datei je Sektor), bei jedem neuen Run frisch, also
 /// gilt eine geänderte Datei ab dem nächsten Run. Panikt mit dem Dateinamen, wenn eine Karte nicht stimmt.
-fn load_maps() -> [SectorMap; SECTORS as usize] {
+pub(crate) fn load_maps() -> [SectorMap; SECTORS as usize] {
     let dir = crate::asset_root().join("data/maps");
     std::array::from_fn(|index| {
         let path = dir.join(SectorMap::file(index as u32 + 1));

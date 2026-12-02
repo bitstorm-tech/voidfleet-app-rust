@@ -594,3 +594,24 @@ fn durchgespielter_run() {
         assert_eq!(run.sector, 3);
     }
 }
+
+/// Dev-Konsole: Der Sprung zum Boss von Sektor 3 setzt Karte, Sektor und einen zusammenhängenden Pfad und betritt
+/// den Knoten; falsche Angaben lehnt er ab.
+#[test]
+fn dev_goto() {
+    let mut run = new_run(AdmiralId::Osei, 7);
+    let boss = maps()[2].rows.len() - 1;
+    assert_eq!(run.dev_goto(maps(), 0, 0, 0), Err(RunError::OutOfRange));
+    assert_eq!(run.dev_goto(maps(), 4, 0, 0), Err(RunError::OutOfRange));
+    assert_eq!(
+        run.dev_goto(maps(), 3, boss + 1, 0),
+        Err(RunError::OutOfRange)
+    );
+    run.dev_goto(maps(), 3, boss, 0).unwrap();
+    assert_eq!((run.sector, run.upcoming.len()), (3, 0));
+    assert_eq!(run.current(), Some((boss, 0)));
+    assert!(matches!(run.stage, Stage::Battle { .. }));
+    for (row, pair) in run.path.windows(2).enumerate() {
+        assert!(run.map[row][pair[0]].next.contains(&pair[1]));
+    }
+}
