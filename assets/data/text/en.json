@@ -103,7 +103,7 @@
   "module_editor_valid": "Saving applies the numbers in the game at once; module texts follow on the next start.",
   "module_editor_hint": "What a module does is in code; names and texts are in the text files, prices in rules.json under run.",
   "console_hint": "/help lists all commands · Enter runs · ↑/↓ history · ^ or Esc closes",
-  "console_help": "/repair <n> · /damage <n> · /god (flagship cannot fall)\n/destroy <column> <row> · /spawn <enemy> <column> <row> (column 0–2, row 0 front, 1 back)\n/burn [<column> <row>] · /shield <n> [<column> <row>] (no slot: the flagship)\n/win · /lose · /round <n> · /points <n> · /card <card> [+]\n/module <module> · /scrap <±n> · /goto <sector 1–3> <row> <node> (from 0)\nIds as in the data, e.g. raiders, torpedo, reinforced_frames",
+  "console_help": "/help — this list\n/repair <n> — repair the flagship by n\n/damage <n> — damage the flagship by n\n/god — flagship cannot fall (on/off)\n/destroy <column> <row> — destroy an enemy\n/spawn <enemy> <column> <row> — place an enemy\n/burn [<column> <row>] — toggle fire\n/shield <n> [<column> <row>] — grant n shields\n/win · /lose — win or lose the battle\n/round <n> — set the round\n/points <n> — set command points\n/card <card> [+] — add a card to the hand (+ upgraded)\n/module <module> — install a module\n/scrap <±n> — change scrap\n/goto <sector 1–3> <row> <node> — jump to a node (from 0)\nColumn 0–2, row 0 front, 1 back; no slot: the flagship\nIds as in the data, e.g. raiders, torpedo, reinforced_frames",
   "console_invalid": "Unknown command: {input}",
   "console_not_now": "Not possible right now (no battle, playback running or no ship there): {input}",
   "settings_show_fps": "FPS counter",
